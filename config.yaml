@@ -43,13 +43,13 @@ models:
         -m /models/Qwen3-8B-Q8_0.gguf
         --n-gpu-layers 99
         --parallel 1
-        --ctx-size 32768
+        --ctx-size 8192
         --flash-attn on
         --cache-type-k q8_0
         --cache-type-v q8_0
         --jinja
     ttl: 600
-  qwen-3-8b-hermes:
+  qwen-3-8b-harness:
     cmd: |
       llama-server
         --port ${PORT}
@@ -87,5 +87,18 @@ models:
         --ubatch-size 2048
         --n-gpu-layers 99
         --ctx-size 32768
+        --flash-attn on
+    ttl: 600
+  qwen3.8-flash-next-harness:
+    cmd: |
+      llama-server
+        --port ${PORT}
+        --model /models/Qwen3.8-Flash-Next/UD-Q4_K_XL/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf
+        --cpu-moe
+        --jinja
+        --batch-size 2048
+        --ubatch-size 2048
+        --n-gpu-layers 99
+        --ctx-size 65536
         --flash-attn on
     ttl: 600
