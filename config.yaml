@@ -8,6 +8,7 @@
 #
 # The image also ships whisper-server, sd-server, audiocpp_server and
 # ik-llama-server. Add them as further entries under models: when you need them.
+includeAliasesInList: true
 
 models:
   # https://huggingface.co/unsloth/gemma-4-12b-it-GGUF
@@ -35,6 +36,40 @@ models:
       # enable MTP
       # --spec-type draft-mtp
       # --spec-draft-n-max 4 --spec-draft-p-min 0.75
+    ttl: 600
+  qwen-3-14b-q4:
+    filters:
+      stripParams: "temperature, top_p, top_k, min_p, presence_penalty, frequency_penalty, repetition_penalty"
+    # Tuned for paperless-ngx: long document in, short deterministic answer out.
+    #
+    # VRAM budget on the 12 GiB 3080 Ti, which the desktop already claims ~1.25 GiB
+    # of. Q4_0 weights are 7.96 GiB and KV is 160 KiB/token at f16 (40 layers x
+    # 8 kv heads x 128), halved by q8_0. 16384 ctx therefore lands near 9.9 GiB;
+    # above ~24576 llama.cpp starts quietly leaving layers on the CPU.
+    setParamsByID:
+      "${MODEL_ID}:paperless":
+        # Qwen3 thinks unless told not to, which costs seconds of decode per
+        # document and pollutes the answer paperless parses. The GGUF template
+        # only injects the empty reasoning block when enable_thinking is false.
+        # Written without spaces so the JSON survives arg splitting.
+        chat_template_kwargs:
+          enable_thinking: false
+    cmd: |
+      llama-server
+        --port ${PORT}
+        --model /models/Qwen3-14B-Q4_0.gguf
+        --jinja
+        --temp 0
+        --n-gpu-layers 99
+        --ctx-size 16384
+        --flash-attn on
+        --cache-type-k q8_0
+        --cache-type-v q8_0
+        --parallel 1
+        --batch-size 2048
+        --ubatch-size 512
+        # paperless repeats the same preamble every call: keep it cached.
+        --keep 512
     ttl: 600
   qwen-3-8b:
     cmd: |
